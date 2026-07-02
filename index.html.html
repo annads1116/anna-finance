@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anna Finance Planner</title>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Arial;background:#FFF7FB;color:#444}
+header{background:#F8CFE0;padding:18px;text-align:center;font-size:28px;font-weight:700}
+.wrap{max-width:1100px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.box{background:#FCEAF2;border-radius:14px;padding:12px;text-align:center}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #eee}
+th{background:#FDE7F0}
+input,select{padding:8px;border:1px solid #ddd;border-radius:8px}
+button{background:#EC6F9D;color:#fff;border:none;border-radius:10px;padding:10px 16px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>🌸 Anna's Finance Planner</header>
+<div class="wrap">
+
+<div class="card">
+<h3>✨ New Payday</h3>
+Month <input id="month" placeholder="July 2026">
+<select id="cutoff"><option>15th</option><option>30th</option></select>
+Salary <input id="salary" type="number" value="28000">
+Bonus <input id="bonus" type="number" value="0">
+Allowance <input id="allowance" type="number" value="1300">
+<button onclick="newPayday()">Create Payday</button>
+</div>
+
+<div class="card">
+<h3>💖 Budget</h3>
+<table id="tbl">
+<tr><th>Category</th><th>Budget</th><th>Actual</th><th>Transfer To</th></tr>
+</table>
+<button onclick="addRow()">+ Category</button>
+<button onclick="savePayday()">💾 Save Payday</button>
+</div>
+
+<div class="card">
+<h3>🏦 Transfer Summary</h3>
+<div class="grid" id="banks"></div>
+</div>
+
+<div class="card">
+<div class="grid">
+<div class="box">Income<br><b id="income">₱0</b></div>
+<div class="box">Budget<br><b id="budget">₱0</b></div>
+<div class="box">Spent<br><b id="spent">₱0</b></div>
+<div class="box">Remaining<br><b id="remaining">₱0</b></div>
+</div>
+</div>
+
+<div class="card">
+<h3>📚 Payday History</h3>
+<ul id="history"></ul>
+</div>
+
+</div>
+
+<script>
+const banks=["BPI","GoTyme","Maya","MariBank","GCash"];
+const template=[
+["Mom's Grocery",5000,"BPI"],
+["Credit Card",8000,"BPI"],
+["Sister Tuition",4000,"BPI"],
+["Electric",3000,"BPI"],
+["Internet",1250,"BPI"],
+["GCash Loan",2480,"GCash"],
+["Cellphone",2950,"BPI"],
+["Office Allowance",2800,"GoTyme"],
+["Tithes",2500,"BPI"],
+["Grandparents",500,"BPI"],
+["Skincare",1000,"Maya"],
+["Christmas Fund",1000,"Maya"],
+["Emergency Fund",1000,"MariBank"]
+];
+const tbl=document.getElementById("tbl");
+
+function bankDD(sel){
+ let s="<select onchange='update()'>";
+ banks.forEach(b=>s+=`<option ${b==sel?"selected":""}>${b}</option>`);
+ return s+"</select>";
+}
+function add(cat="",amt=0,bank="GoTyme"){
+ let r=tbl.insertRow();
+ r.insertCell().innerHTML=`<input value="${cat}">`;
+ r.insertCell().innerHTML=`<input type='number' value='${amt}' oninput='update()'>`;
+ r.insertCell().innerHTML=`<input type='number' value='0' oninput='update()'>`;
+ r.insertCell().innerHTML=bankDD(bank);
+}
+function newPayday(){
+ while(tbl.rows.length>1) tbl.deleteRow(1);
+ template.forEach(x=>add(x[0],x[1],x[2]));
+ update();
+}
+function addRow(){add();}
+function update(){
+ let income=(+salary.value||0)+(+bonus.value||0)+(+allowance.value||0);
+ let budget=0,spent=0;
+ let totals={}; banks.forEach(b=>totals[b]=0);
+ for(let i=1;i<tbl.rows.length;i++){
+   let b=+tbl.rows[i].cells[1].firstChild.value||0;
+   let a=+tbl.rows[i].cells[2].firstChild.value||0;
+   let bank=tbl.rows[i].cells[3].firstChild.value;
+   budget+=b; spent+=a; totals[bank]+=b;
+ }
+ incomeEl.textContent="₱"+income.toLocaleString();
+ budgetEl.textContent="₱"+budget.toLocaleString();
+ spentEl.textContent="₱"+spent.toLocaleString();
+ remaining.textContent="₱"+(income-spent).toLocaleString();
+ let out="";
+ banks.forEach(b=>out+=`<div class='box'><b>${b}</b><br>Transfer<br><span style='font-size:20px'>₱${totals[b].toLocaleString()}</span></div>`);
+ document.getElementById("banks").innerHTML=out;
+}
+function savePayday(){
+ let data=JSON.parse(localStorage.getItem("annaPlannerV3")||"[]");
+ data.push({month:month.value,cutoff:cutoff.value,income:(+salary.value)+(+bonus.value)+(+allowance.value),saved:new Date().toLocaleDateString()});
+ localStorage.setItem("annaPlannerV3",JSON.stringify(data));
+ load();
+}
+function load(){
+ let data=JSON.parse(localStorage.getItem("annaPlannerV3")||"[]");
+ history.innerHTML="";
+ data.forEach(x=>{
+  let li=document.createElement("li");
+  li.textContent=`${x.month} • ${x.cutoff} • Income ₱${x.income.toLocaleString()}`;
+  history.appendChild(li);
+ });
+}
+const incomeEl=document.getElementById("income");
+const budgetEl=document.getElementById("budget");
+const spentEl=document.getElementById("spent");
+newPayday(); load();
+</script>
+</body>
+</html>
